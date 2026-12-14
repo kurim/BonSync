@@ -10,6 +10,21 @@ ein GitHub-Release, dessen Text der passende Abschnitt `## [JJJJ.MM.PATCH]` aus 
 
 ## [Unreleased]
 
+## [2026.12.0] - 2026-12-14
+
+### Fixed
+
+- Docker: Das Image lässt sich wieder für arm64 bauen. Chromium (für LIDL-Beleg-PDFs) kommt jetzt aus den Debian-Paketen statt aus `playwright install`, das unter QEMU mit „Illegal instruction“ abstürzte. BonSync startet es über `CHROMIUM_PATH=/usr/bin/chromium`.
+
+### Security
+
+- Abhängigkeit `ws` auf 8.23.1 aktualisiert (GHSA-37g9-w4hg-h9qr).
+
+### Changed
+
+- Docker-Image auf Node.js 26.15.0 angehoben (davor 26.13.0).
+- Abhängigkeiten aktualisiert (u. a. SvelteKit 3.5, Svelte 5.60, Vite 8.4, `mqtt` 5.17.0, Playwright 1.66.0 sowie die Schriften Inter, Manrope und JetBrains Mono).
+
 ## [2026.11.2] - 2026-11-14
 
 ### Fixed
