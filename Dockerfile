@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# Debian-Basis statt Alpine: Playwrights gebündeltes Chromium (für LIDL-Beleg-PDFs, siehe
-# docs/api-lidlplus.md Abschnitt 4.4) ist gegen glibc gelinkt und läuft nicht auf Alpines musl.
+# Debian-Basis statt Alpine: Chromium (für LIDL-Beleg-PDFs, siehe docs/api-lidlplus.md
+# Abschnitt 4.4) ist gegen glibc gelinkt und läuft nicht auf Alpines musl.
 # node:sqlite braucht ebenfalls keine native Compile-Toolchain, das bleibt unverändert einfach.
 FROM node:26.15.0-bookworm-slim AS builder
 WORKDIR /app
@@ -13,9 +13,6 @@ RUN npm ci
 COPY . .
 RUN npm run build
 RUN npm prune --omit=dev
-# Chromium + Betriebssystem-Abhängigkeiten für Playwright (nur einmal hier, landet über
-# node_modules/.cache bzw. den Standard-Browserpfad im Image, wird unten mitkopiert).
-RUN npx playwright install --with-deps chromium
 
 FROM node:26.15.0-bookworm-slim AS runtime
 WORKDIR /app
@@ -34,18 +31,15 @@ COPY --from=builder /app/build ./build
 COPY server.js ./server.js
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /root/.cache/ms-playwright /home/bonsync/.cache/ms-playwright
-ENV PLAYWRIGHT_BROWSERS_PATH=/home/bonsync/.cache/ms-playwright
-# `--with-deps` im Builder installierte die für Chromium nötigen Shared Libraries (u.a.
-# libglib-2.0.so.0) nur DORT per apt -- die Runtime-Stage ist ein eigenes, frisches Image und
-# hatte sie bisher nicht (Symptom: "error while loading shared libraries: libglib-2.0.so.0").
-# `install-deps` installiert nur die OS-Pakete via apt, lädt keinen Browser erneut herunter.
+# Chromium aus Debian statt `playwright install`: Playwrights Browser-Download stürzt beim
+# arm64-Build unter QEMU ab ("Illegal instruction"), apt-Pakete laufen dagegen auch emuliert
+# durch. Das Debian-Paket zieht seine Shared Libraries selbst mit; htmlToPdf.ts startet es
+# über CHROMIUM_PATH.
+ENV CHROMIUM_PATH=/usr/bin/chromium
 RUN apt-get update \
-	&& npx playwright install-deps chromium \
 	# tesseract-ocr(-deu): lokale Texterkennung für fotografierte Kassenzettel (src/lib/server/ocr.ts)
-	&& apt-get install -y --no-install-recommends gosu tesseract-ocr tesseract-ocr-deu \
-	&& rm -rf /var/lib/apt/lists/* \
-	&& chown -R bonsync:bonsync /home/bonsync/.cache
+	&& apt-get install -y --no-install-recommends chromium gosu tesseract-ocr tesseract-ocr-deu \
+	&& rm -rf /var/lib/apt/lists/*
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
