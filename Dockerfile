@@ -3,7 +3,7 @@
 # Debian-Basis statt Alpine: Chromium (für LIDL-Beleg-PDFs, siehe docs/api-lidlplus.md
 # Abschnitt 4.4) ist gegen glibc gelinkt und läuft nicht auf Alpines musl.
 # node:sqlite braucht ebenfalls keine native Compile-Toolchain, das bleibt unverändert einfach.
-FROM node:26.15.0-bookworm-slim AS builder
+FROM node:26.15.1-bookworm-slim AS builder
 WORKDIR /app
 # `npm ci` statt `npm install`: installiert exakt den Stand aus package-lock.json (Lockfile ist
 # Pflicht) -- ein Image-Build zieht damit nie stillschweigend neuere transitive Versionen als die
@@ -14,7 +14,7 @@ COPY . .
 RUN npm run build
 RUN npm prune --omit=dev
 
-FROM node:26.15.0-bookworm-slim AS runtime
+FROM node:26.15.1-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 # Von der CI mitgegeben (git describe, z.B. "v1.0.0"); ohne --build-arg beim lokalen
